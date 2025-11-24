@@ -259,272 +259,272 @@
   </div>
 
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const BASE_URL = "http://localhost:3000";
+  document.addEventListener("DOMContentLoaded", () => {
+    const BASE_URL = "http://localhost:3000";
 
-      const enviarBtn = document.getElementById("enviarBtn");
-      const limparBtn = document.getElementById("limparBtn");
-      const messageBox = document.getElementById("messageBox");
-      const arquivoInput = document.getElementById("arquivoInput");
-      const badgeContador = document.getElementById("badgeContador");
-      const preview = document.getElementById("preview");
-      const secaoUpload = document.getElementById("secaoUpload");
-      const botaoSair = document.getElementById("botaoSair");
+    const enviarBtn = document.getElementById("enviarBtn");
+    const limparBtn = document.getElementById("limparBtn");
+    const messageBox = document.getElementById("messageBox");
+    const arquivoInput = document.getElementById("arquivoInput");
+    const badgeContador = document.getElementById("badgeContador");
+    const preview = document.getElementById("preview");
+    const secaoUpload = document.getElementById("secaoUpload");
+    const botaoSair = document.getElementById("botaoSair");
 
-      const formRegister = document.getElementById("formRegister");
-      const formLogin = document.getElementById("formLogin");
-      const formUpload = document.getElementById("formUpload");
+    const formRegister = document.getElementById("formRegister");
+    const formLogin = document.getElementById("formLogin");
+    const formUpload = document.getElementById("formUpload");
 
-      const MB = 1024 * 1024;
-      const TAM_MAX = 5 * MB;
+    const MB = 1024 * 1024;
+    const TAM_MAX = 5 * MB;
 
-      function exibirMensagem(msg, tipo) {
-        messageBox.textContent = msg;
-        messageBox.className = `message-box ${tipo}`;
-        messageBox.style.display = "block";
+    function exibirMensagem(msg, tipo) {
+      messageBox.textContent = msg;
+      messageBox.className = `message-box ${tipo}`;
+      messageBox.style.display = "block";
+    }
+
+    function limparMensagem() {
+      messageBox.textContent = "";
+      messageBox.className = "message-box";
+      messageBox.style.display = "none";
+    }
+
+    function atualizarUI() {
+      const token = localStorage.getItem("token");
+
+      if (token) {
+        formRegister.style.display = "none";
+        formLogin.style.display = "none";
+        botaoSair.classList.remove("hidden");
+      } else {
+        formRegister.style.display = "block";
+        formLogin.style.display = "block";
+        botaoSair.classList.add("hidden");
       }
 
-      function limparMensagem() {
-        messageBox.textContent = "";
-        messageBox.className = "message-box";
-        messageBox.style.display = "none";
-      }
+      secaoUpload.style.display = "block";
+    }
 
-      function atualizarUI() {
-        const token = localStorage.getItem("token");
+    function logout() {
+      localStorage.removeItem("token");
+      exibirMensagem("Você saiu da conta. Faça login novamente para enviar arquivos.", "alert");
+      atualizarUI();
+    }
 
-        if (token) {
-          formRegister.style.display = "none";
-          formLogin.style.display = "none";
-          botaoSair.classList.remove("hidden");
-        } else {
-          formRegister.style.display = "block";
-          formLogin.style.display = "block";
-          botaoSair.classList.add("hidden");
-        }
+    async function handleRegister(event) {
+      event.preventDefault();
 
-        secaoUpload.style.display = "block";
-      }
+      const username = document.getElementById("registerUsername").value;
+      const email = document.getElementById("registerEmail").value;
+      const password = document.getElementById("registerPassword").value;
 
-      function logout() {
-        localStorage.removeItem("token");
-        exibirMensagem("Você saiu da conta. Faça login novamente para enviar arquivos.", "alert");
-        atualizarUI();
-      }
+      limparMensagem();
 
-      async function handleRegister(event) {
-        event.preventDefault();
-
-        const username = document.getElementById("registerUsername").value;
-        const email = document.getElementById("registerEmail").value;
-        const password = document.getElementById("registerPassword").value;
-
-        limparMensagem();
-
-        try {
-          const resposta = await fetch(`${BASE_URL}/register`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, email, password })
-          });
-
-          const data = await resposta.json();
-
-          if (!resposta.ok) {
-            exibirMensagem(data.message || "Erro no registro.", "error");
-            return;
-          }
-
-          exibirMensagem("Registro realizado com sucesso! Agora faça login.", "success");
-          formRegister.reset();
-        } catch (erro) {
-          console.error(erro);
-          exibirMensagem("Erro ao conectar com o servidor no registro.", "error");
-        }
-      }
-
-      async function handleLogin(event) {
-        event.preventDefault();
-
-        const username = document.getElementById("loginUsername").value;
-        const password = document.getElementById("loginPassword").value;
-
-        limparMensagem();
-
-        try {
-          const resposta = await fetch(`${BASE_URL}/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password })
-          });
-
-          const data = await resposta.json();
-
-          if (!resposta.ok) {
-            exibirMensagem(data.message || "Credenciais inválidas.", "error");
-            return;
-          }
-
-          if (data.token) {
-            localStorage.setItem("token", data.token);
-          }
-
-          exibirMensagem("Login realizado com sucesso! Você já pode enviar arquivos.", "success");
-          formLogin.reset();
-          atualizarUI();
-        } catch (erro) {
-          console.error(erro);
-          exibirMensagem("Erro ao conectar com o servidor no login.", "error");
-        }
-      }
-
-      function atualizarContadorEPreview() {
-        const files = Array.from(arquivoInput.files || []);
-        badgeContador.textContent = `${files.length} arquivo(s) selecionado(s)`;
-
-        preview.innerHTML = "";
-        files.slice(0, 15).forEach((f) => {
-          if (f.type.startsWith("image/")) {
-            const img = document.createElement("img");
-            img.className = "thumb";
-            img.src = URL.createObjectURL(f);
-            img.title = `${f.name} (${(f.size / MB).toFixed(2)}MB)`;
-            const wrap = document.createElement("div");
-            wrap.appendChild(img);
-            preview.appendChild(wrap);
-          }
+      try {
+        const resposta = await fetch(`${BASE_URL}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, email, password })
         });
+
+        const data = await resposta.json();
+
+        if (!resposta.ok) {
+          exibirMensagem(data.message || "Erro no registro.", "error");
+          return;
+        }
+
+        exibirMensagem("Registro realizado com sucesso! Agora faça login.", "success");
+        formRegister.reset();
+      } catch (erro) {
+        console.error(erro);
+        exibirMensagem("Erro ao conectar com o servidor no registro.", "error");
       }
+    }
 
-      async function enviarArquivos(event) {
-        event.preventDefault();
-        limparMensagem();
+    async function handleLogin(event) {
+      event.preventDefault();
 
-        enviarBtn.disabled = true;
-        enviarBtn.textContent = "Enviando...";
+      const username = document.getElementById("loginUsername").value;
+      const password = document.getElementById("loginPassword").value;
 
-        try {
-          const arquivos = arquivoInput.files;
-          if (!arquivos || arquivos.length === 0) {
-            exibirMensagem("Nenhum arquivo selecionado.", "alert");
+      limparMensagem();
+
+      try {
+        const resposta = await fetch(`${BASE_URL}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await resposta.json();
+
+        if (!resposta.ok) {
+          exibirMensagem(data.message || "Credenciais inválidas.", "error");
+          return;
+        }
+
+        if (data.token) {
+          localStorage.setItem("token", data.token);
+        }
+
+        exibirMensagem("Login realizado com sucesso! Você já pode enviar arquivos.", "success");
+        formLogin.reset();
+        atualizarUI();
+      } catch (erro) {
+        console.error(erro);
+        exibirMensagem("Erro ao conectar com o servidor no login.", "error");
+      }
+    }
+
+    function atualizarContadorEPreview() {
+      const files = Array.from(arquivoInput.files || []);
+      badgeContador.textContent = `${files.length} arquivo(s) selecionado(s)`;
+
+      preview.innerHTML = "";
+      files.slice(0, 15).forEach((f) => {
+        if (f.type.startsWith("image/")) {
+          const img = document.createElement("img");
+          img.className = "thumb";
+          img.src = URL.createObjectURL(f);
+          img.title = `${f.name} (${(f.size / MB).toFixed(2)}MB)`;
+          const wrap = document.createElement("div");
+          wrap.appendChild(img);
+          preview.appendChild(wrap);
+        }
+      });
+    }
+
+    async function enviarArquivos(event) {
+      event.preventDefault();
+      limparMensagem();
+
+      enviarBtn.disabled = true;
+      enviarBtn.textContent = "Enviando...";
+
+      try {
+        const arquivos = arquivoInput.files;
+        if (!arquivos || arquivos.length === 0) {
+          exibirMensagem("Nenhum arquivo selecionado.", "alert");
+          return;
+        }
+
+        if (arquivos.length > 10) {
+          exibirMensagem(
+            "Você selecionou mais de 10 arquivos. Selecione no máximo 10.",
+            "alert"
+          );
+          return;
+        }
+
+        for (const a of arquivos) {
+          const isImg = a.type === "image/jpeg" || a.type === "image/png";
+          if (!isImg) {
+            exibirMensagem(`Arquivo "${a.name}" não é JPG/PNG.`, "alert");
             return;
           }
-
-          if (arquivos.length > 10) {
+          if (a.size >= TAM_MAX) {
             exibirMensagem(
-              "Você selecionou mais de 10 arquivos. Selecione no máximo 10.",
+              `"${a.name}" tem ${(a.size / MB).toFixed(2)}MB (máx. 5MB).`,
               "alert"
             );
             return;
           }
+        }
 
-          for (const a of arquivos) {
-            const isImg = a.type === "image/jpeg" || a.type === "image/png";
-            if (!isImg) {
-              exibirMensagem(`Arquivo "${a.name}" não é JPG/PNG.`, "alert");
-              return;
-            }
-            if (a.size >= TAM_MAX) {
-              exibirMensagem(
-                `"${a.name}" tem ${(a.size / MB).toFixed(2)}MB (máx. 5MB).`,
-                "alert"
-              );
-              return;
-            }
-          }
+        const formData = new FormData();
 
-          const formData = new FormData();
+        for (const arquivo of arquivos) {
+          formData.append("meusArquivos", arquivo);
+        }
 
-          for (const arquivo of arquivos) {
-            formData.append("meusArquivos", arquivo);
-          }
+        const token = localStorage.getItem("token");
+        const headers = {};
+        if (token) {
+          headers["Authorization"] = `Bearer ${token}`;
+        }
 
-          const token = localStorage.getItem("token");
-          const headers = {};
-          if (token) {
-            headers["Authorization"] = `Bearer ${token}`;
-          }
+        const resp = await fetch(`${BASE_URL}/file/upload`, {
+          method: "POST",
+          headers,
+          body: formData
+        });
 
-          const resp = await fetch(`${BASE_URL}/upload`, {
-            method: "POST",
-            headers,
-            body: formData
-          });
+        if (resp.status === 401 || resp.status === 403) {
+          exibirMensagem(
+            "Você precisa estar logado para enviar arquivos (não autorizado).",
+            "error"
+          );
+          return;
+        }
 
-          if (resp.status === 401 || resp.status === 403) {
+        let data;
+        try {
+          data = await resp.json();
+        } catch (_) {
+          const txt = await resp.text();
+          data = { message: txt };
+        }
+
+        if (!resp.ok) {
+          const msg = data?.message || "";
+
+          if (msg.includes("Multer") && msg.includes("LIMIT_FILE_COUNT")) {
+            exibirMensagem("Erro do Multer: too many files (máx. 10).", "error");
+          } else if (msg.toLowerCase().includes("tipo de arquivo inválido")) {
             exibirMensagem(
-              "Você precisa estar logado para enviar arquivos (não autorizado).",
+              "Tipo de arquivo inválido. Apenas JPG e PNG são permitidos.",
               "error"
             );
-            return;
-          }
-
-          let data;
-          try {
-            data = await resp.json();
-          } catch (_) {
-            const txt = await resp.text();
-            data = { message: txt };
-          }
-
-          if (!resp.ok) {
-            const msg = data?.message || "";
-
-            if (msg.includes("Multer") && msg.includes("LIMIT_FILE_COUNT")) {
-              exibirMensagem("Erro do Multer: too many files (máx. 10).", "error");
-            } else if (msg.toLowerCase().includes("tipo de arquivo inválido")) {
-              exibirMensagem(
-                "Tipo de arquivo inválido. Apenas JPG e PNG são permitidos.",
-                "error"
-              );
-            } else if (msg.toLowerCase().includes("file too large")) {
-              exibirMensagem("Arquivo muito grande (máx. 5MB por arquivo).", "error");
-            } else {
-              exibirMensagem(msg || "Falha no upload.", "error");
-            }
-            return;
-          }
-
-          if (Array.isArray(data?.arquivos)) {
-            const nomes = data.arquivos
-              .map((a) => a.nomeOriginal || a.nomeSalvo)
-              .join(", ");
-            exibirMensagem(`✅ ${data.message} (${nomes})`, "success");
+          } else if (msg.toLowerCase().includes("file too large")) {
+            exibirMensagem("Arquivo muito grande (máx. 5MB por arquivo).", "error");
           } else {
-            exibirMensagem(
-              `✅ ${data?.message || "Arquivos enviados com sucesso."}`,
-              "success"
-            );
+            exibirMensagem(msg || "Falha no upload.", "error");
           }
-
-          formUpload.reset();
-          atualizarContadorEPreview();
-        } catch (err) {
-          console.error(err);
-          exibirMensagem("Erro de conexão com o servidor.", "error");
-        } finally {
-          enviarBtn.disabled = false;
-          enviarBtn.textContent = "Enviar Arquivos";
+          return;
         }
-      }
 
-      arquivoInput.addEventListener("change", atualizarContadorEPreview);
+        if (Array.isArray(data?.arquivos)) {
+          const nomes = data.arquivos
+            .map((a) => a.nomeOriginal || a.nomeSalvo)
+            .join(", ");
+          exibirMensagem(`✅ ${data.message} (${nomes})`, "success");
+        } else {
+          exibirMensagem(
+            `✅ ${data?.message || "Arquivos enviados com sucesso."}`,
+            "success"
+          );
+        }
 
-      limparBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        arquivoInput.value = "";
+        formUpload.reset();
         atualizarContadorEPreview();
-        limparMensagem();
-      });
+      } catch (err) {
+        console.error(err);
+        exibirMensagem("Erro de conexão com o servidor.", "error");
+      } finally {
+        enviarBtn.disabled = false;
+        enviarBtn.textContent = "Enviar Arquivos";
+      }
+    }
 
-      formUpload.addEventListener("submit", enviarArquivos);
-      formRegister.addEventListener("submit", handleRegister);
-      formLogin.addEventListener("submit", handleLogin);
-      botaoSair.addEventListener("click", logout);
+    arquivoInput.addEventListener("change", atualizarContadorEPreview);
 
+    limparBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      arquivoInput.value = "";
       atualizarContadorEPreview();
-      atualizarUI();
+      limparMensagem();
     });
-  </script>
+
+    formUpload.addEventListener("submit", enviarArquivos);
+    formRegister.addEventListener("submit", handleRegister);
+    formLogin.addEventListener("submit", handleLogin);
+    botaoSair.addEventListener("click", logout);
+
+    atualizarContadorEPreview();
+    atualizarUI();
+  });
+</script>
 </body>
 </html>
